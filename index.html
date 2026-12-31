@@ -2,7 +2,9 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#070a12" />
   <title>ALCHEMIA SANDBOX — 元素物理サンドボックス</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -73,12 +75,15 @@
             <span class="metric"><strong>粒子:</strong> <span id="stat-particles">0</span></span>
             <span class="metric"><strong>カーソル下:</strong> <span id="stat-hover">空気</span></span>
           </div>
-          <div class="status-hints">
+          <div class="status-hints pc-only">
             <span>左ドラッグ: 配置</span>
             <span>右ドラッグ: 消去</span>
             <span>Shift+クリック/E: スイッチ</span>
             <span>ホイール: サイズ</span>
             <span>Space: 停止</span>
+          </div>
+          <div class="status-hints mobile-only">
+            <span>指でなぞって配置 / 👆操作でスイッチ切替</span>
           </div>
         </footer>
       </section>
@@ -94,6 +99,7 @@
               <div id="selected-state" class="selected-tag">粉体</div>
             </div>
             <div class="selected-tools">
+              <button id="btn-eraser-quick" class="mini-btn" title="消しゴムと直前の元素を切替 (X)">🧽</button>
               <button id="btn-interact" class="mini-btn" title="操作モード: スイッチをクリックでON/OFF切替 (E)">👆 操作</button>
               <button id="btn-eyedropper" class="mini-btn" title="スポイト: キャンバス上の元素を取得 (I)">💉</button>
             </div>
