@@ -22,6 +22,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -31,6 +32,7 @@ body {
   color: var(--text-main);
   font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
   overflow: hidden;
+  overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -39,6 +41,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
 }
 
@@ -245,6 +248,10 @@ body {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+.mobile-only {
+  display: none;
 }
 
 .metric strong {
@@ -871,27 +878,235 @@ body {
   font-size: 11.5px;
 }
 
-/* --- レスポンシブ対応（狭い画面ではパレットを下配置） --- */
+/* --- レスポンシブ＆スマホ最適化 --- */
 @media (max-width: 960px) {
   body {
-    overflow: auto;
+    overflow: hidden;
   }
+
   .app-shell {
-    height: auto;
-    min-height: 100vh;
+    height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
   }
+
+  /* 上部ツールバーを1行の横スクロールバーに圧縮して画面を広く使う */
+  .top-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 6px 10px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .top-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .brand {
+    margin-right: 4px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .brand-orb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .brand-text h1 {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .toolbar-group {
+    flex-shrink: 0;
+    gap: 5px;
+  }
+
+  .tool-btn,
+  .preset-select {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
   .workspace {
     flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px;
+    overflow: hidden;
   }
+
+  /* キャンバスを画面上部46%にしっかり確保 */
+  .stage-area {
+    flex: 0 0 auto;
+    gap: 5px;
+  }
+
   .canvas-frame {
-    min-height: 360px;
+    flex: none;
+    width: 100%;
+    height: min(44dvh, 56vw);
+    min-height: 195px;
+    border-radius: 10px;
   }
+
+  .status-bar {
+    padding: 4px 8px;
+    font-size: 10.5px;
+    gap: 6px;
+  }
+
+  .status-metrics {
+    gap: 10px;
+  }
+
+  .pc-only {
+    display: none;
+  }
+
+  .mobile-only {
+    display: flex;
+  }
+
+  /* 下部パレットを残りの縦スペースにぴったり収める */
   .side-panel {
     width: 100%;
-    max-height: none;
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 8px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+
+  .selected-card {
+    padding: 7px 8px;
+  }
+
+  .selected-header {
+    margin-bottom: 3px;
+    gap: 8px;
+  }
+
+  .selected-swatch {
+    width: 22px;
+    height: 22px;
+  }
+
+  .selected-name {
+    font-size: 13.5px;
+  }
+
+  .selected-desc {
+    font-size: 10.5px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .mini-btn {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+
+  .brush-panel {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+
+  .brush-row {
+    font-size: 11px;
+  }
+
+  .shape-btn {
+    height: 28px;
+    font-size: 11px;
+  }
+
+  /* カテゴリタブを1行横スクロールにしてパレット表示領域を最大化 */
+  .category-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    flex-shrink: 0;
+  }
+
+  .category-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cat-tab {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+
+  /* 元素ボタンは指で押しやすい3列グリッド */
+  .element-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .el-btn {
+    min-height: 36px;
+    padding: 6px 7px;
+    font-size: 11.5px;
+    gap: 6px;
+  }
+
+  .el-dot {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* モーダルもスマホ幅に最適化 */
+  .modal {
+    padding: 10px;
+  }
+
+  .modal-content {
+    max-height: 88dvh;
+    padding: 14px;
+  }
+
+  .recipe-list,
+  .save-slots {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 横持ちスマホ（ランドスケープ）時は左右2分割レイアウトに戻す */
+@media (max-width: 960px) and (orientation: landscape) and (max-height: 520px) {
+  .workspace {
+    flex-direction: row;
+  }
+  .stage-area {
+    flex: 1 1 0;
+  }
+  .canvas-frame {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  .side-panel {
+    width: 265px;
+    flex: 0 0 265px;
   }
   .element-grid {
-    grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-    max-height: 260px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
