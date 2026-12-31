@@ -46,6 +46,7 @@
   const selectedName = document.getElementById('selected-name');
   const selectedState = document.getElementById('selected-state');
   const selectedDesc = document.getElementById('selected-desc');
+  const btnEraserQuick = document.getElementById('btn-eraser-quick');
   const btnInteract = document.getElementById('btn-interact');
   const btnEyedropper = document.getElementById('btn-eyedropper');
 
@@ -96,6 +97,7 @@
 
   // アプリ状態
   let selectedElement = EL.SAND;
+  let lastNonEraserElement = EL.SAND;
   let activeCategory = 'all';
   let brushRadius = 5;
   let brushShape = 'circle';
@@ -111,9 +113,10 @@
   let speedIdx = 1;
   let stepAccumulator = 0;
 
-  // ポインター状態
+  // ポインター状態（スマホマルチタッチ誤描画防止のためアクティブpointerIdを追跡）
   let isDrawing = false;
-  let drawButton = 0; // 0: 左クリック, 2: 右クリック(消しゴム)
+  let activePointerId = null;
+  let drawButton = 0; // 0: 左クリック/タッチ, 2: 右クリック(消しゴム)
   let pointerGridX = -1;
   let pointerGridY = -1;
   let prevGridX = -1;
@@ -296,10 +299,12 @@
   // 元素選択更新
   function selectElement(id) {
     selectedElement = id;
+    if (id !== EL.EMPTY) lastNonEraserElement = id;
     eyedropperMode = false;
     interactMode = false;
     btnEyedropper.classList.remove('active');
     btnInteract.classList.remove('active');
+    btnEraserQuick.classList.toggle('active', id === EL.EMPTY);
     canvas.style.cursor = 'crosshair';
 
     const el = ELEMENT_BY_ID[id];
@@ -514,12 +519,19 @@
     showToast(`スポイト: ${ELEMENT_BY_ID[id].name} を選択`);
   }
 
-  // ポインターイベント（マウス＆タッチ両対応）
+  // ポインターイベント（マウス＆スマホタッチ両対応・マルチタッチ誤描画防止）
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
   canvas.addEventListener('pointerdown', (e) => {
     sound.unlock();
-    canvas.setPointerCapture(e.pointerId);
+    // すでに別の指で描画中ならマルチタッチを無視
+    if (isDrawing && activePointerId !== null && activePointerId !== e.pointerId) return;
+
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {}
     const pos = clientToGrid(e.clientX, e.clientY);
     pointerGridX = pos.x;
     pointerGridY = pos.y;
@@ -551,12 +563,14 @@
     }
 
     isDrawing = true;
+    activePointerId = e.pointerId;
     drawButton = e.button;
     const el = drawButton === 2 ? EL.EMPTY : selectedElement;
     sim.paint(pos.x, pos.y, brushRadius, el, brushShape);
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (isDrawing && activePointerId !== null && e.pointerId !== activePointerId) return;
     const pos = clientToGrid(e.clientX, e.clientY);
     pointerGridX = pos.x;
     pointerGridY = pos.y;
@@ -571,8 +585,14 @@
     }
   });
 
-  function stopDrawing() {
+  function stopDrawing(e) {
+    if (e && activePointerId !== null && e.pointerId !== activePointerId) return;
     isDrawing = false;
+    activePointerId = null;
+    if (e && e.pointerType === 'touch') {
+      pointerGridX = -1;
+      pointerGridY = -1;
+    }
   }
 
   canvas.addEventListener('pointerup', stopDrawing);
@@ -704,6 +724,15 @@
     sound.setEnabled(!sound.enabled);
     btnSound.textContent = sound.enabled ? '🔊 音: ON' : '🔇 音: OFF';
     btnSound.classList.toggle('active', sound.enabled);
+  });
+
+  // クイック消しゴムトグル（スマホでも1タップで消しゴム⇔直前の元素を切替）
+  btnEraserQuick.addEventListener('click', () => {
+    if (selectedElement === EL.EMPTY) {
+      selectElement(lastNonEraserElement);
+    } else {
+      selectElement(EL.EMPTY);
+    }
   });
 
   // 操作モードトグル（スイッチ切替用）
@@ -955,6 +984,8 @@
       btnEyedropper.click();
     } else if (e.key === 'e' || e.key === 'E') {
       btnInteract.click();
+    } else if (e.key === 'x' || e.key === 'X') {
+      btnEraserQuick.click();
     } else if (e.key === 'm' || e.key === 'M') {
       btnSound.click();
     } else if (e.key === 's' || e.key === 'S') {
@@ -1066,6 +1097,10 @@
   selectElement(EL.SAND);
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 150));
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resizeCanvas).observe(canvasFrame);
+  }
 
   // 最初から動きがあってワクワクするように「火山と海」プリセットをロード
   sim.loadPreset('volcano');
