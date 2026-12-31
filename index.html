@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALCHEMIA SANDBOX — 元素物理サンドボックス</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 上部ツールバー -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-orb" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>ALCHEMIA SANDBOX</h1>
+          <span class="brand-sub">元素物理＆化学反応シミュレーター</span>
+        </div>
+      </div>
+
+      <div class="toolbar-group" role="group" aria-label="再生コントロール">
+        <button id="btn-pause" class="tool-btn accent" title="一時停止 / 再開 (Space)">
+          <span id="pause-icon">⏸</span><span id="pause-label">一時停止</span>
+        </button>
+        <button id="btn-step" class="tool-btn" title="1ステップ進める (.)">⏭ 1コマ</button>
+        <button id="btn-speed" class="tool-btn" title="シミュレーション速度切替">⚡ 1x</button>
+      </div>
+
+      <div class="toolbar-group" role="group" aria-label="環境設定">
+        <button id="btn-gravity" class="tool-btn" title="重力方向の切替 (G)">⬇ 重力: 下</button>
+        <button id="btn-border" class="tool-btn" title="床の境界モード切替">🧱 壁: あり</button>
+      </div>
+
+      <div class="toolbar-group" role="group" aria-label="プリセットとアクション">
+        <select id="preset-select" class="preset-select" title="サンプルステージを読み込む">
+          <option value="">✨ ステージを選ぶ...</option>
+          <option value="robot_battle">🤖 AIロボット防衛隊 vs ゾンビ軍団</option>
+          <option value="hydro_factory">⚙️ 水力発電＆ピストン＆虹の砂工場</option>
+          <option value="rgb_tv">🎨 RGBカラーテレビ（画面の一部を8色変色！）</option>
+          <option value="digital_pc">🖥️ 16進デジタル数値PC＆自動演奏機</option>
+          <option value="pc_calculator">🧮 ミニPC（カウンタ＆半加算器モニター）</option>
+          <option value="smart_defense">🛡️ 電子センサー＆自動防衛基地</option>
+          <option value="volcano">🌋 火山と海のジオラマ</option>
+          <option value="zombie_outbreak">🧟 ゾンビ黙示録</option>
+          <option value="gravity_laser">☄️ 重力井戸＆レーザー研究所</option>
+          <option value="fireworks">🎆 花火＆導火線ショー</option>
+          <option value="terrarium">🌿 ガラスの生態系テラリウム</option>
+          <option value="acid_lab">🧪 強酸の溶解実験室</option>
+          <option value="circuit">⚡ 電気回路＆連鎖爆破</option>
+        </select>
+        <button id="btn-saveload" class="tool-btn accent" title="ワールドのセーブ / ロード (S)">💾 セーブ/ロード</button>
+        <button id="btn-sound" class="tool-btn active" title="効果音 ON/OFF (M)">🔊 音: ON</button>
+        <button id="btn-recipes" class="tool-btn" title="化学反応レシピ図鑑 (H)">📖 図鑑</button>
+        <button id="btn-save" class="tool-btn" title="現在の画面をPNG画像で保存">📷 画像</button>
+        <button id="btn-clear" class="tool-btn danger" title="キャンバスを全消去 (C)">🗑 全消去</button>
+      </div>
+    </header>
+
+    <!-- メインワークスペース -->
+    <main class="workspace">
+      <!-- キャンバスエリア -->
+      <section class="stage-area">
+        <div class="canvas-frame" id="canvas-frame">
+          <canvas id="sandbox-canvas"></canvas>
+          <canvas id="cursor-canvas"></canvas>
+          <div id="toast" class="toast" aria-live="polite"></div>
+        </div>
+
+        <!-- 下部ステータスバー -->
+        <footer class="status-bar">
+          <div class="status-metrics">
+            <span class="metric"><strong>FPS:</strong> <span id="stat-fps">60</span></span>
+            <span class="metric"><strong>粒子:</strong> <span id="stat-particles">0</span></span>
+            <span class="metric"><strong>カーソル下:</strong> <span id="stat-hover">空気</span></span>
+          </div>
+          <div class="status-hints">
+            <span>左ドラッグ: 配置</span>
+            <span>右ドラッグ: 消去</span>
+            <span>Shift+クリック/E: スイッチ</span>
+            <span>ホイール: サイズ</span>
+            <span>Space: 停止</span>
+          </div>
+        </footer>
+      </section>
+
+      <!-- 右側サイドパレット -->
+      <aside class="side-panel">
+        <!-- 選択中元素のインフォカード -->
+        <div class="selected-card">
+          <div class="selected-header">
+            <span id="selected-swatch" class="selected-swatch"></span>
+            <div class="selected-meta">
+              <div id="selected-name" class="selected-name">砂</div>
+              <div id="selected-state" class="selected-tag">粉体</div>
+            </div>
+            <div class="selected-tools">
+              <button id="btn-interact" class="mini-btn" title="操作モード: スイッチをクリックでON/OFF切替 (E)">👆 操作</button>
+              <button id="btn-eyedropper" class="mini-btn" title="スポイト: キャンバス上の元素を取得 (I)">💉</button>
+            </div>
+          </div>
+          <p id="selected-desc" class="selected-desc">サラサラと積もる砂。溶岩や雷の高温でガラスになる。</p>
+        </div>
+
+        <!-- ブラシコントロール -->
+        <div class="brush-panel">
+          <div class="brush-row">
+            <label for="brush-size">ブラシサイズ: <strong id="brush-size-val">5</strong></label>
+            <input id="brush-size" type="range" min="1" max="24" value="5" />
+          </div>
+          <div class="brush-shapes" role="group" aria-label="ブラシ形状">
+            <button class="shape-btn active" data-shape="circle" title="円形ブラシ">● 円</button>
+            <button class="shape-btn" data-shape="square" title="四角ブラシ">■ 四角</button>
+            <button class="shape-btn" data-shape="spray" title="スプレー散布">∷ スプレー</button>
+          </div>
+          <!-- レーザー選択時のみ表示される発射方向パネル -->
+          <div id="laser-dir-panel" class="laser-dir-panel hidden">
+            <span class="laser-dir-label">レーザー照射方向 (ドラッグでも可)</span>
+            <div class="laser-dir-grid" id="laser-dir-grid">
+              <button class="dir-btn" data-dir="5" title="左上">↖</button>
+              <button class="dir-btn" data-dir="6" title="上">↑</button>
+              <button class="dir-btn" data-dir="7" title="右上">↗</button>
+              <button class="dir-btn" data-dir="4" title="左">←</button>
+              <span class="dir-center">🔴</span>
+              <button class="dir-btn" data-dir="0" title="右">→</button>
+              <button class="dir-btn" data-dir="3" title="左下">↙</button>
+              <button class="dir-btn active" data-dir="2" title="下">↓</button>
+              <button class="dir-btn" data-dir="1" title="右下">↘</button>
+            </div>
+          </div>
+          <!-- 論理ゲート・ダイオード・メモリ選択時のみ表示される4方向パネル -->
+          <div id="circuit-dir-panel" class="laser-dir-panel hidden">
+            <span class="laser-dir-label circuit-label">信号出力方向 (1マス精密配置 / ドラッグでも可)</span>
+            <div class="circuit-dir-row" id="circuit-dir-row">
+              <button class="cdir-btn active" data-cdir="0" title="右向き出力">→ 右</button>
+              <button class="cdir-btn" data-cdir="1" title="下向き出力">↓ 下</button>
+              <button class="cdir-btn" data-cdir="2" title="左向き出力">← 左</button>
+              <button class="cdir-btn" data-cdir="3" title="上向き出力">↑ 上</button>
+            </div>
+          </div>
+          <!-- モニター選択時のみ表示される発光カラーパネル -->
+          <div id="monitor-color-panel" class="laser-dir-panel hidden">
+            <span class="laser-dir-label monitor-label">モニター発光色（同色の塊が一括点灯）</span>
+            <div class="monitor-color-row" id="monitor-color-row"></div>
+          </div>
+          <!-- RGBフィルター選択時の7色パレット -->
+          <div id="rgb-filter-panel" class="laser-dir-panel hidden">
+            <span class="laser-dir-label monitor-label">RGBフィルター色（複数合流で混色！）</span>
+            <div class="rgb-filter-row" id="rgb-filter-row"></div>
+          </div>
+          <!-- 無線送受信 / RGBカラー画面のチャンネル設定 -->
+          <div id="channel-panel" class="laser-dir-panel hidden">
+            <div class="channel-header">
+              <span id="channel-panel-label" class="laser-dir-label circuit-label">無線チャンネル</span>
+              <strong id="channel-val" class="channel-badge">ch1</strong>
+            </div>
+            <div class="channel-grid" id="channel-grid"></div>
+          </div>
+          <!-- 音階ブザー選択時のドレミファソラシド -->
+          <div id="buzzer-panel" class="laser-dir-panel hidden">
+            <span class="laser-dir-label" style="color:#f9a8d4;">ブザー音階（クリックで試聴♪）</span>
+            <div class="note-grid" id="note-grid"></div>
+          </div>
+          <!-- 文字画面選択時のテキスト設定＆自由入力 -->
+          <div id="text-panel" class="laser-dir-panel hidden">
+            <span class="laser-dir-label circuit-label">文字ディスプレイ内容（自由に入力OK）</span>
+            <input id="text-custom-input" class="text-custom-input" type="text" maxlength="12" placeholder="表示する文字を入力..." />
+            <div class="text-slot-grid" id="text-slot-grid"></div>
+          </div>
+        </div>
+
+        <!-- カテゴリタブ -->
+        <div class="category-tabs" id="category-tabs" role="tablist"></div>
+
+        <!-- 元素パレットグリッド -->
+        <div class="element-grid" id="element-grid"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 化学反応レシピ図鑑モーダル -->
+  <div id="recipe-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="recipe-title">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="recipe-title">📖 化学反応＆ギミック図鑑</h2>
+        <button id="btn-close-modal" class="close-btn" aria-label="閉じる">✕</button>
+      </div>
+      <p class="modal-lead">いろいろな元素を組み合わせて、連鎖反応や装置を作ってみよう！</p>
+      <div id="recipe-list" class="recipe-list"></div>
+    </div>
+  </div>
+
+  <!-- セーブ＆ロード モーダル -->
+  <div id="saveload-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="saveload-title">
+    <div class="modal-backdrop" id="saveload-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="saveload-title">💾 ワールドのセーブ / ロード</h2>
+        <button id="btn-close-saveload" class="close-btn" aria-label="閉じる">✕</button>
+      </div>
+      <p class="modal-lead">現在のワールドをブラウザ内スロットに保存・復元したり、JSONファイルとして書き出せるよ！</p>
+      <div class="file-io-bar">
+        <button id="btn-export-json" class="tool-btn accent">⬇ ファイルに書き出す (.json)</button>
+        <button id="btn-import-json" class="tool-btn">⬆ ファイルから読み込む</button>
+        <input id="file-import-input" type="file" accept=".json,application/json" style="display:none" />
+      </div>
+      <div id="save-slots" class="save-slots"></div>
+    </div>
+  </div>
+
+  <!-- file:// 直開きでも動作する通常スクリプト読込 -->
+  <script src="elements.js"></script>
+  <script src="sound.js"></script>
+  <script src="simulation.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
